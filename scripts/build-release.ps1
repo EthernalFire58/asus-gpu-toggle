@@ -21,5 +21,5 @@ Copy-Item (Join-Path $target 'release\asus-gpu-toggle.exe'), (Join-Path $root 'i
 $zip = Join-Path $dist "asus-gpu-toggle-$version-windows-x64.zip"
 Compress-Archive -Path $stage -DestinationPath $zip -Force
 $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
-"$hash  $(Split-Path $zip -Leaf)" | Set-Content "$zip.sha256" -Encoding ascii
+[IO.File]::WriteAllText("$zip.sha256", "$hash  $(Split-Path $zip -Leaf)`n")
 Get-Item $zip, "$zip.sha256" | Select-Object Name, Length
