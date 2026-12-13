@@ -18,7 +18,18 @@ if [ -z "$root" ] && [ "$(id -u)" -ne 0 ]; then
     exit 1
 fi
 
+# Runs the program as the person who called sudo, inside their desktop session.
+as_user() {
+    [ -z "$root" ] && [ -n "${SUDO_USER:-}" ] && [ -x "$bin" ] || return 0
+    uid=$(id -u "$SUDO_USER")
+    [ -S "/run/user/$uid/bus" ] || return 0
+    runuser -u "$SUDO_USER" -- env HOME="$(getent passwd "$SUDO_USER" | cut -d: -f6)" \
+        XDG_RUNTIME_DIR="/run/user/$uid" DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" \
+        "$bin" "$@" || true
+}
+
 if [ "${1:-}" = --uninstall ]; then
+    as_user --unbind-key 2>/dev/null
     [ -n "$root" ] || systemctl disable asus-gpu-toggle-boot.service 2>/dev/null || true
     rm -f "$bin" "$policy" "$unit" "$entry" "$state/eco-at-boot"
     if [ -d "$state" ]; then rmdir "$state"; fi
@@ -55,3 +66,5 @@ if [ -z "$root" ]; then
 fi
 echo "Installed. This laptop:"
 "$bin" --status
+echo
+as_user --setup-key

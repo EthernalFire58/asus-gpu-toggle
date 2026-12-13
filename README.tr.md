@@ -111,9 +111,15 @@ cd asus-gpu-toggle
 sudo ./install.sh
 ```
 
-Kurulum sonunda ne bulduğunu yazar. `supported: yes`, çekirdeğinin bu anahtarı sunduğu anlamına gelir. Sonra masaüstünün klavye ayarlarından `/usr/local/bin/asus-gpu-toggle` komutu için özel bir kısayol ekle.
+Kurulum ne bulduğunu yazar. `supported: yes`, çekirdeğinin bu anahtarı sunduğu anlamına gelir.
 
-Linux, M3'ü "mikrofonu kapat" tuşu olarak tanır. Tuşa başka bir görev verene kadar masaüstü mikrofonu kapatır. KDE Plasma'da: Sistem Ayarları, Klavye, Kısayollar, Yeni Ekle, Komut veya Betik yolunu izle, komutu yaz, kısayol olarak M3'e bas ve "Mikrofonu Sessize Al" yerine geçmesini onayla.
+**Tuş.** Linux, M3'ü "mikrofonu kapat" tuşu olarak tanır. KDE Plasma'da kurulum sana ne istediğini sorar:
+
+- **M3:** Enter'a bas. Kurulum tuşu mikrofondan alıp bu programa verir. Meta + Ses Kapatma yine mikrofonu kapatır.
+- **Başka bir tuş:** Yaz, örneğin `Meta+G`. Başka bir şeyin kullandığı tuşu almaz.
+- **Elle:** `n` yaz, sonra Sistem Ayarları'ndan `/usr/local/bin/asus-gpu-toggle` komutu için kısayolu kendin ekle.
+
+Sonradan değiştirmek için `asus-gpu-toggle --setup-key` çalıştır. `asus-gpu-toggle --unbind-key`, M3'ü mikrofona geri verir. Diğer masaüstlerinde kısayolu elle ekle.
 
 Denemeye yardım etmek istersen bunun yerine [`scripts/test-linux.sh`](scripts/test-linux.sh) betiğini çalıştır. Programı kurar, iki yönde de geçiş yapar ve seri numarası içermeyen bir rapor yazar. Raporu bir issue'ya ekleyebilirsin:
 
@@ -125,7 +131,8 @@ bash test-linux.sh
 Windows'tan farkları:
 
 - Kartın elektriği kesilmeden önce ekran kartı sürücüsünün boşaltılması gerekir, bu da ancak kartı hiçbir şey kullanmıyorken olur. Program hiçbir şeyi senin yerine kapatmaz. Kartı kullananları gösterir, ikinci basışta geçişi yeniden başlatmaya bırakır.
-- Masaüstünün kendisi çoğu zaman kartı kullanır. Bu yüzden Eco'ya geçmek yeniden başlatma gerektirebilir, Standart'a geçmek gerektirmez.
+- KDE tüm ekran kartlarını açık tutar. Harici kartı başka bir şey kullanmıyorsa program KDE'ye kartın çıkarıldığını söyler, KDE de programların açık kalırken kartı bırakır. **Bu yöntem yeni ve gerçek bir masaüstünde henüz denenmedi**, önce çalışmalarını kaydet. KDE kartı bırakmazsa hiçbir şey değişmez.
+- Bu yetmezse `asus-gpu-toggle --eco-now` masaüstünü kapatır, geçişi yapar ve yeniden başlatmadan masaüstünü geri açar. Açık programların hepsi kapanacağı için önce sorar. Tuşa ikinci kez basmak ise geçişi bir sonraki yeniden başlatmaya bırakır.
 - Bilgisayarın başında oturum açmış kişi parola girmeden geçiş yapabilir. [Polkit kuralı](packaging/linux/io.github.ethernalfire58.asus-gpu-toggle.policy) yalnızca bu programı kapsar.
 - `supergfxd` ile birlikte çalışmaz. Zaten [supergfxctl](https://gitlab.com/asus-linux/supergfxctl) kullanıyorsan buna ihtiyacın yok.
 

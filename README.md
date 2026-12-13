@@ -111,9 +111,15 @@ cd asus-gpu-toggle
 sudo ./install.sh
 ```
 
-The installer ends by printing what it found. `supported: yes` means your kernel offers the switch. Then, in your desktop's keyboard settings, add a custom shortcut for the command `/usr/local/bin/asus-gpu-toggle`.
+The installer prints what it found. `supported: yes` means your kernel offers the switch.
 
-M3 is a "mute microphone" key to Linux, so the desktop mutes the microphone until you give the key another job. In KDE Plasma: System Settings, Keyboard, Shortcuts, Add New, Command or Script, enter the command, then press M3 as its shortcut and confirm that it should replace "Mute Microphone".
+**The key.** To Linux, M3 is a "mute microphone" key. In KDE Plasma the installer asks what you want:
+
+- **M3:** press Enter. The installer moves the key from the microphone to this program. Meta + Volume Mute still mutes the microphone.
+- **Another key:** type it, for example `Meta+G`. It does not take keys that something else uses.
+- **By hand:** type `n`, then add a shortcut for the command `/usr/local/bin/asus-gpu-toggle` in System Settings yourself.
+
+To change it later, run `asus-gpu-toggle --setup-key`. `asus-gpu-toggle --unbind-key` gives M3 back to the microphone. On other desktops, add the shortcut by hand.
 
 To help with testing, run [`scripts/test-linux.sh`](scripts/test-linux.sh) instead. It installs the program, switches both ways, and writes a report without serial numbers that you can attach to an issue:
 
@@ -125,7 +131,8 @@ bash test-linux.sh
 What differs from Windows:
 
 - The graphics driver has to be unloaded before the card loses power, which is only possible while nothing uses the card. The program never closes anything for you. It names what is using the card, and a second press leaves the switch to the next restart.
-- The desktop itself often uses the card, so going to Eco may need a restart. Going to Standard does not.
+- KDE holds every graphics card. When nothing else uses the discrete one, the program tells KDE that the card was unplugged, so that KDE lets go of it while your programs stay open. **This is new and has not been tested on a real desktop yet**, so save your work first. If KDE does not let go, nothing changes.
+- If that is not enough, `asus-gpu-toggle --eco-now` closes the desktop, switches, and opens it again, without a restart. It asks first, because every open program is closed. A second press of the key leaves the switch to the next restart instead.
 - The person logged in at the laptop can switch without a password. The [polkit rule](packaging/linux/io.github.ethernalfire58.asus-gpu-toggle.policy) covers this program only.
 - It does not run next to `supergfxd`. If you already use [supergfxctl](https://gitlab.com/asus-linux/supergfxctl), you do not need this.
 

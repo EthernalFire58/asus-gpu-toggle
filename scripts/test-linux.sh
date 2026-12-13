@@ -121,7 +121,14 @@ if [ $eco_works = yes ]; then
     if try $name --eco; then note "RESULT eco, second time: works"; else note "RESULT eco, second time: FAILED"; fi
     sleep 2; state
     read -r -p "Is everything still working? [y/n] " a; note "still works after the second time: $a"
-    if [ "$before" = 0 ]; then try $name --standard; fi
+    say "4. The key"
+    echo "Press M3 (or the key you chose) once and wait 10 seconds. Nothing to press? Just go on."
+    key_before=$(eco)
+    read -r -p "Then press Enter " _
+    note "key: eco was $key_before, is now $(eco)"
+    if [ "$(eco)" != "$before" ]; then
+        if [ "$before" = 0 ]; then try $name --standard; else try $name --eco; fi
+    fi
     kernel_log "$since"
     note "finished, eco=$(eco)"
     say "Done, and everything worked. The report is $report"

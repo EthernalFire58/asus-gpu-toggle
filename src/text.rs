@@ -35,6 +35,14 @@ pub struct Text {
     pub closes_everything: &'static str,
     pub nothing_changed: &'static str,
     pub needs_terminal: &'static str,
+    pub key_question: &'static str,
+    pub key_by_hand: &'static str,
+    pub key_bound: &'static str,
+    pub key_released: &'static str,
+    pub key_taken: &'static str,
+    pub key_refused: &'static str,
+    pub key_unknown: &'static str,
+    pub not_kde: &'static str,
 }
 
 pub static EN: Text = Text {
@@ -68,7 +76,15 @@ pub static EN: Text = Text {
     needs_restart: "Restart to use the graphics card",
     closes_everything: "This closes the desktop and EVERY OPEN PROGRAM, without saving. Go on? [y/N]",
     nothing_changed: "Nothing was changed.",
-    needs_terminal: "Run --eco-now in a terminal: it has to ask you first.",
+    needs_terminal: "Run this in a terminal: it has to ask you first.",
+    key_question: "Which key should switch the GPU?\n  Enter       M3 (it will no longer mute the microphone)\n  Meta+G      or another combination: type it\n  n           none, I will set it up by hand\n>",
+    key_by_hand: "Add a shortcut for this command in your desktop's keyboard settings: /usr/local/bin/asus-gpu-toggle",
+    key_bound: "Done: {} now switches the GPU.",
+    key_released: "Done: the key is free again, and M3 mutes the microphone.",
+    key_taken: "{} already belongs to \"{by}\". Choose another key, or free it in System Settings first.",
+    key_refused: "KDE did not accept {}. Nothing was changed.",
+    key_unknown: "\"{}\" is not a key I know. Examples: M3, Meta+G, Ctrl+Alt+F9",
+    not_kde: "KDE's shortcut service is not running here.",
 };
 
 pub static TR: Text = Text {
@@ -102,7 +118,15 @@ pub static TR: Text = Text {
     needs_restart: "Ekran kartı için yeniden başlat",
     closes_everything: "Bu, masaüstünü ve AÇIK OLAN TÜM PROGRAMLARI kaydetmeden kapatır. Devam edilsin mi? [e/H]",
     nothing_changed: "Hiçbir şey değişmedi.",
-    needs_terminal: "--eco-now komutunu terminalde çalıştır: önce sana sorması gerekiyor.",
+    needs_terminal: "Bunu terminalde çalıştır: önce sana sorması gerekiyor.",
+    key_question: "Ekran kartını hangi tuş açıp kapatsın?\n  Enter       M3 (artık mikrofonu kapatmaz)\n  Meta+G      veya başka bir tuş birleşimi: yaz\n  n           hiçbiri, kendim elle ayarlarım\n>",
+    key_by_hand: "Masaüstünün klavye ayarlarından şu komut için bir kısayol ekle: /usr/local/bin/asus-gpu-toggle",
+    key_bound: "Tamam: {} artık ekran kartını açıp kapatıyor.",
+    key_released: "Tamam: tuş boşaltıldı, M3 yine mikrofonu kapatıyor.",
+    key_taken: "{} zaten \"{by}\" için kullanılıyor. Başka bir tuş seç veya önce Sistem Ayarları'ndan boşalt.",
+    key_refused: "KDE {} tuşunu kabul etmedi. Hiçbir şey değişmedi.",
+    key_unknown: "\"{}\" bildiğim bir tuş değil. Örnekler: M3, Meta+G, Ctrl+Alt+F9",
+    not_kde: "KDE'nin kısayol servisi burada çalışmıyor.",
 };
 
 pub fn for_locale(locale: &str) -> &'static Text {

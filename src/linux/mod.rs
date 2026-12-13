@@ -1,5 +1,6 @@
 //! Linux: the kernel's ASUS drivers, and desktop notifications.
 
+mod kde;
 mod machine;
 mod notify;
 mod root;
@@ -145,6 +146,57 @@ pub fn perform(app: &App, request: Request, confirmed: bool, show: Show) -> bool
     }
 }
 
+fn ask_user(question: &str) -> Option<String> {
+    if !std::io::stdin().is_terminal() {
+        return None;
+    }
+    print!("{question} ");
+    let _ = std::io::stdout().flush();
+    let mut reply = String::new();
+    // Zero bytes mean that the input has ended, unlike a bare Enter.
+    let read = std::io::stdin().lock().read_line(&mut reply).ok()?;
+    (read > 0).then(|| reply.trim().to_owned())
+}
+
+fn say(result: Result<String, String>) -> bool {
+    match &result {
+        Ok(m) => println!("{m}"),
+        Err(m) => eprintln!("{m}"),
+    }
+    result.is_ok()
+}
+
+/// `--bind-key`, `--unbind-key`
+pub fn bind_key(app: &App, key: &str) -> bool {
+    say(kde::bind(key, app.text))
+}
+
+pub fn unbind_key(app: &App) -> bool {
+    say(kde::unbind(app.text))
+}
+
+/// `--setup-key`: the installer's question. Anything but KDE is set up by hand.
+pub fn setup_key(app: &App) -> bool {
+    let t = app.text;
+    if !kde::running() {
+        println!("{}", t.key_by_hand);
+        return true;
+    }
+    for _ in 0..3 {
+        let Some(reply) = ask_user(t.key_question) else { break };
+        let key = match reply.to_lowercase().as_str() {
+            "n" | "no" | "h" | "hayır" => break,
+            "" => "M3",
+            _ => &reply,
+        };
+        if bind_key(app, key) {
+            return true;
+        }
+    }
+    println!("{}", t.key_by_hand);
+    true
+}
+
 /// `--eco-now`: for when the desktop does not let go of the card. Asks first, because closing
 /// the desktop closes every program in it.
 pub fn eco_now(app: &App) -> bool {
@@ -154,15 +206,11 @@ pub fn eco_now(app: &App) -> bool {
         println!("{}: {}", t.eco, t.gpu_off);
         return true;
     }
-    if !std::io::stdin().is_terminal() {
+    let Some(reply) = ask_user(t.closes_everything) else {
         eprintln!("{}", t.needs_terminal);
         return false;
-    }
-    print!("{} ", t.closes_everything);
-    let _ = std::io::stdout().flush();
-    let mut reply = String::new();
-    let _ = std::io::stdin().lock().read_line(&mut reply);
-    if !["y", "yes", "e", "evet"].contains(&reply.trim().to_lowercase().as_str()) {
+    };
+    if !["y", "yes", "e", "evet"].contains(&reply.to_lowercase().as_str()) {
         println!("{}", t.nothing_changed);
         return false;
     }
