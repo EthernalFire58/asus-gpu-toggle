@@ -75,6 +75,7 @@ Program yalnızca Eco anahtarına yazar, MUX ayarını hiç değiştirmez.
 | `--eco`, `--standard` | O moda geçer |
 | `--status` | Algılananları yazar |
 | `--preview eco`, `standard` veya `warning` | Geçiş yapmadan bildirimi gösterir |
+| `--add-shortcut`, `--remove-shortcut` | Windows: Armoury Crate'in ihtiyaç duyduğu Başlat menüsü girdisi. `install.ps1` bunu senin yerine ekler |
 
 ## Ayarlar
 
@@ -107,6 +108,13 @@ sudo ./install.sh
 
 Kurulum sonunda ne bulduğunu yazar. `supported: yes`, çekirdeğinin bu anahtarı sunduğu anlamına gelir. Sonra masaüstünün klavye ayarlarından `asus-gpu-toggle` komutu için özel bir kısayol ekle.
 
+Denemeye yardım etmek istersen bunun yerine [`scripts/test-linux.sh`](scripts/test-linux.sh) betiğini çalıştır. Programı kurar, iki yönde de geçiş yapar ve seri numarası içermeyen bir rapor yazar. Raporu bir issue'ya ekleyebilirsin:
+
+```sh
+curl -fLO https://raw.githubusercontent.com/EthernalFire58/asus-gpu-toggle/main/scripts/test-linux.sh
+bash test-linux.sh
+```
+
 Windows'tan farkları:
 
 - Kartın elektriği kesilmeden önce ekran kartı sürücüsünün boşaltılması gerekir, bu da ancak kartı hiçbir şey kullanmıyorken olur. Program hiçbir şeyi senin yerine kapatmaz. Kartı kullananları gösterir, ikinci basışta geçişi yeniden başlatmaya bırakır.
@@ -134,7 +142,7 @@ cargo test
 cargo build --release
 ```
 
-Linux'ta yalnızca Rust yeterli. `python scripts/package-linux.py` Linux arşivini Windows'ta da oluşturur.
+Linux'ta yalnızca Rust yeterli. `python scripts/package.py linux` Linux arşivini Windows'ta da oluşturur.
 
 `unsafe`, [`src/windows/driver.rs`](src/windows/driver.rs) içindeki tek çağrı dışında tüm projede yasak: Windows'un `DeviceIoControl` çağrısının güvenli bir karşılığı yok.
 

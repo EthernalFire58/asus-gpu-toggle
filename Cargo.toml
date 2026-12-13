@@ -1,6 +1,6 @@
 [package]
 name = "asus-gpu-toggle"
-version = "1.1.0"
+version = "1.1.1"
 edition = "2024"
 rust-version = "1.89"
 description = "One key to switch ASUS laptops between Eco and Standard GPU mode, with an on-screen notice"
@@ -16,7 +16,7 @@ ab_glyph = "0.2"
 
 [target.'cfg(windows)'.dependencies]
 # Pinned: this is a 0.0.x crate, where any release may break the API.
-winsafe = { version = "=0.0.29", features = ["gui", "gdi", "advapi"] }
+winsafe = { version = "=0.0.29", features = ["gui", "gdi", "advapi", "shell"] }
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_IO"] }
 
 # `unsafe` does not compile anywhere except src/windows/driver.rs, which opts in for one call.

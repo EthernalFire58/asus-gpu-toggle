@@ -75,6 +75,7 @@ The program only ever writes to the Eco switch. It never changes the MUX.
 | `--eco`, `--standard` | Switches to that mode |
 | `--status` | Prints what was detected |
 | `--preview eco`, `standard` or `warning` | Shows a notice without switching |
+| `--add-shortcut`, `--remove-shortcut` | Windows: the Start menu entry that Armoury Crate needs. `install.ps1` adds it for you |
 
 ## Settings
 
@@ -107,6 +108,13 @@ sudo ./install.sh
 
 The installer ends by printing what it found. `supported: yes` means your kernel offers the switch. Then, in your desktop's keyboard settings, add a custom shortcut for the command `asus-gpu-toggle`.
 
+To help with testing, run [`scripts/test-linux.sh`](scripts/test-linux.sh) instead. It installs the program, switches both ways, and writes a report without serial numbers that you can attach to an issue:
+
+```sh
+curl -fLO https://raw.githubusercontent.com/EthernalFire58/asus-gpu-toggle/main/scripts/test-linux.sh
+bash test-linux.sh
+```
+
 What differs from Windows:
 
 - The graphics driver has to be unloaded before the card loses power, which is only possible while nothing uses the card. The program never closes anything for you. It names what is using the card, and a second press leaves the switch to the next restart.
@@ -134,7 +142,7 @@ cargo test
 cargo build --release
 ```
 
-On Linux only Rust is needed. `python scripts/package-linux.py` builds the Linux archive, on Windows too.
+On Linux only Rust is needed. `python scripts/package.py linux` builds the Linux archive, on Windows too.
 
 `unsafe` is denied for the whole project except one call in [`src/windows/driver.rs`](src/windows/driver.rs): Windows' `DeviceIoControl` has no safe equivalent.
 

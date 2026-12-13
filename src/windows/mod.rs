@@ -2,6 +2,7 @@
 
 mod driver;
 mod firmware;
+mod shortcut;
 mod system;
 mod window;
 
@@ -18,6 +19,16 @@ use driver::AtkAcpi;
 use firmware::Laptop;
 
 pub use system::locale;
+
+/// Commands that exist only on Windows.
+pub fn extra_command(args: &[&str]) -> Option<Result<String, String>> {
+    let result = match args {
+        ["--add-shortcut"] => shortcut::add(),
+        ["--remove-shortcut"] => shortcut::remove(),
+        _ => return None,
+    };
+    Some(result.map_err(|e| e.to_string()))
+}
 
 /// Turning the dGPU off takes 12 s on some laptops.
 const SWITCH_LIMIT: Duration = Duration::from_secs(30);
