@@ -144,6 +144,13 @@ pub fn perform(app: &App, request: Request, confirmed: bool, show: Show) -> bool
     }
 }
 
+/// Leaves out helpers that hold the card on behalf of the desktop, unless there is nothing else to name.
+fn telling(names: &[String]) -> Vec<&str> {
+    let helper = |n: &&str| ["systemd", "systemd-logind", "Xwayland"].contains(n);
+    let all = || names.iter().map(String::as_str);
+    if all().all(|n| helper(&n)) { all().collect() } else { all().filter(|n| !helper(n)).collect() }
+}
+
 /// Explains why nothing was switched.
 fn stopped(app: &App, show: Show, stop: Stop) -> bool {
     let t = app.text;
@@ -155,7 +162,7 @@ fn stopped(app: &App, show: Show, stop: Stop) -> bool {
         Stop::Supergfxd => app.refuse(show, t.supergfxd, t.supergfxd_hint, &why),
         Stop::Busy(names) => {
             app.store.stamp("confirm");
-            app.refuse(show, t.busy, &format!("{}\n{}", names.join(", "), t.at_restart), &why)
+            app.refuse(show, t.busy, &format!("{}\n{}", telling(&names).join(", "), t.at_restart), &why)
         }
         Stop::Unsupported(_) => app.fail(show, t.unsupported, &why),
         Stop::Failed(_) => app.fail(show, t.unchanged, &why),
@@ -165,6 +172,14 @@ fn stopped(app: &App, show: Show, stop: Stop) -> bool {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn names_the_programs_that_matter() {
+        // Seen on KDE Plasma 6 with Wayland.
+        let names = ["Xwayland", "kwin_wayland", "systemd", "systemd-logind"].map(String::from);
+        assert_eq!(super::telling(&names), ["kwin_wayland"]);
+        assert_eq!(super::telling(&names[2..]), ["systemd", "systemd-logind"]);
+    }
+
     #[test]
     fn dates() {
         assert_eq!(super::utc(0), "1970-01-01 00:00:00Z");

@@ -46,6 +46,12 @@ if [ -z "$root" ]; then
     for tool in pkexec notify-send; do
         command -v "$tool" >/dev/null || echo "Missing: $tool. Install it with your package manager."
     done
+    # polkit notices the new rule after a moment. Until then it would ask for a password.
+    tries=0
+    while [ $tries -lt 20 ] && ! pkaction --action-id "$id.switch" >/dev/null 2>&1; do
+        sleep 0.5
+        tries=$((tries + 1))
+    done
 fi
 echo "Installed. This laptop:"
 "$bin" --status

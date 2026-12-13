@@ -40,7 +40,7 @@ try() {
 }
 kernel_log() {
     note "kernel messages:"
-    journalctl -k --since "$1" --no-pager -o cat 2>/dev/null | grep -iE 'asus|nvidia|nouveau|amdgpu|pci 0000|BUG|Oops|Call Trace' | tail -60 | sed 's/^/   /' >> "$report"
+    journalctl -k --since "$1" --no-pager -o cat 2>/dev/null | grep -iE 'asus|nvidia|nouveau|amdgpu|pci 0000|BUG|Oops|Call Trace' | uniq -c | tail -60 | sed 's/^/   /' >> "$report"
 }
 
 if [ "${1:-}" = --after-desktop ]; then
@@ -100,7 +100,7 @@ if [ "$before" = 0 ]; then note "(already in Standard)"; fi
 if try $name --standard; then note "RESULT standard from desktop: works"; else note "RESULT standard from desktop: FAILED"; fi
 sleep 5; state
 read -r -p "Did a notification appear? [y/n] " a; note "notification seen: $a"
-read -r -p "Were you asked for a password? [y/n] " a; note "password asked: $a"
+read -r -p "Were you asked for a password in this step, after the installation? [y/n] " a; note "password asked: $a"
 
 say "2. To Eco, as the key would do it"
 echo "If the desktop uses the card, it should say so and change nothing."

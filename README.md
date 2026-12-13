@@ -96,7 +96,12 @@ The log is `log.txt` in the same folder.
 
 ## Linux
 
-> **Experimental.** The Linux version has been tested only against a simulated laptop, not on a real one. Save your work before the first switch, and please [report how it goes](https://github.com/EthernalFire58/asus-gpu-toggle/issues/new/choose).
+> **Experimental.** Save your work before the first switch, and please [report how it goes](https://github.com/EthernalFire58/asus-gpu-toggle/issues/new/choose).
+
+| Laptop | System | Driver | Result |
+| --- | --- | --- | --- |
+| ROG Strix G16 G614JZ (RTX 4080) | CachyOS, kernel 7.1, KDE Plasma on Wayland | nouveau | To Standard: works from the desktop. To Eco: works with the desktop closed; with it open, KDE holds the card |
+| Any | Any | NVIDIA's own driver | Tested only against a simulated laptop |
 
 It uses the switch that the kernel's ASUS drivers offer (`asus-armoury`, or `asus-nb-wmi` on older kernels), so any distribution with systemd should do. It also needs `pkexec` (polkit) and `notify-send` (libnotify), which most desktops have.
 
@@ -106,7 +111,9 @@ cd asus-gpu-toggle
 sudo ./install.sh
 ```
 
-The installer ends by printing what it found. `supported: yes` means your kernel offers the switch. Then, in your desktop's keyboard settings, add a custom shortcut for the command `asus-gpu-toggle`.
+The installer ends by printing what it found. `supported: yes` means your kernel offers the switch. Then, in your desktop's keyboard settings, add a custom shortcut for the command `/usr/local/bin/asus-gpu-toggle`.
+
+M3 is a "mute microphone" key to Linux, so the desktop mutes the microphone until you give the key another job. In KDE Plasma: System Settings, Keyboard, Shortcuts, Add New, Command or Script, enter the command, then press M3 as its shortcut and confirm that it should replace "Mute Microphone".
 
 To help with testing, run [`scripts/test-linux.sh`](scripts/test-linux.sh) instead. It installs the program, switches both ways, and writes a report without serial numbers that you can attach to an issue:
 

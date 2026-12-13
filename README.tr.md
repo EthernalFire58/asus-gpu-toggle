@@ -96,7 +96,12 @@ Günlük aynı klasördeki `log.txt` dosyasındadır.
 
 ## Linux
 
-> **Deneysel.** Linux sürümü gerçek bir bilgisayarda değil, yalnızca taklit edilmiş bir bilgisayarda denendi. İlk geçişten önce çalışmalarını kaydet ve [sonucu bildir](https://github.com/EthernalFire58/asus-gpu-toggle/issues/new/choose).
+> **Deneysel.** İlk geçişten önce çalışmalarını kaydet ve [sonucu bildir](https://github.com/EthernalFire58/asus-gpu-toggle/issues/new/choose).
+
+| Bilgisayar | Sistem | Sürücü | Sonuç |
+| --- | --- | --- | --- |
+| ROG Strix G16 G614JZ (RTX 4080) | CachyOS, çekirdek 7.1, Wayland üzerinde KDE Plasma | nouveau | Standart'a geçiş masaüstü açıkken çalışıyor. Eco'ya geçiş masaüstü kapalıyken çalışıyor, açıkken kartı KDE tutuyor |
+| Herhangi biri | Herhangi biri | NVIDIA'nın kendi sürücüsü | Yalnızca taklit edilmiş bir bilgisayarda denendi |
 
 Çekirdekteki ASUS sürücülerinin sunduğu anahtarı kullanır (`asus-armoury`, eski çekirdeklerde `asus-nb-wmi`). Bu yüzden systemd kullanan her dağıtımda çalışması beklenir. Ayrıca çoğu masaüstünde hazır gelen `pkexec` (polkit) ve `notify-send` (libnotify) gerekir.
 
@@ -106,7 +111,9 @@ cd asus-gpu-toggle
 sudo ./install.sh
 ```
 
-Kurulum sonunda ne bulduğunu yazar. `supported: yes`, çekirdeğinin bu anahtarı sunduğu anlamına gelir. Sonra masaüstünün klavye ayarlarından `asus-gpu-toggle` komutu için özel bir kısayol ekle.
+Kurulum sonunda ne bulduğunu yazar. `supported: yes`, çekirdeğinin bu anahtarı sunduğu anlamına gelir. Sonra masaüstünün klavye ayarlarından `/usr/local/bin/asus-gpu-toggle` komutu için özel bir kısayol ekle.
+
+Linux, M3'ü "mikrofonu kapat" tuşu olarak tanır. Tuşa başka bir görev verene kadar masaüstü mikrofonu kapatır. KDE Plasma'da: Sistem Ayarları, Klavye, Kısayollar, Yeni Ekle, Komut veya Betik yolunu izle, komutu yaz, kısayol olarak M3'e bas ve "Mikrofonu Sessize Al" yerine geçmesini onayla.
 
 Denemeye yardım etmek istersen bunun yerine [`scripts/test-linux.sh`](scripts/test-linux.sh) betiğini çalıştır. Programı kurar, iki yönde de geçiş yapar ve seri numarası içermeyen bir rapor yazar. Raporu bir issue'ya ekleyebilirsin:
 

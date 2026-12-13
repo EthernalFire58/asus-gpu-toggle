@@ -1,6 +1,6 @@
 [package]
 name = "asus-gpu-toggle"
-version = "1.1.1"
+version = "1.1.2"
 edition = "2024"
 rust-version = "1.89"
 description = "One key to switch ASUS laptops between Eco and Standard GPU mode, with an on-screen notice"
