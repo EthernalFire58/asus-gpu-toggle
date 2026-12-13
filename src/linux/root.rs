@@ -3,6 +3,8 @@
 //!   asus-gpu-toggle --root eco|standard     switch now
 //!   asus-gpu-toggle --root eco-at-boot      switch at the next boot, before the desktop starts
 //!   asus-gpu-toggle --root boot             do what eco-at-boot asked for
+//!   asus-gpu-toggle --root eco-now          close the desktop, switch, and open it again
+//!   asus-gpu-toggle --root eco-now-run      the part of eco-now that outlives the desktop
 //!
 //! It takes nothing else from the caller, and answers with an exit code and a text on stdout.
 
@@ -65,9 +67,8 @@ pub fn command(args: &[&str]) -> Option<ExitCode> {
         eprintln!("--root needs root");
         return Some(ExitCode::FAILURE);
     }
-    let _lock = match File::create(LOCK) {
-        Ok(f) if f.try_lock().is_ok() => f,
-        _ => return Some(answer(Err(Stop::Failed("another switch is running".into())))),
+    let Some(_lock) = lock() else {
+        return Some(answer(Err(Stop::Failed("another switch is running".into()))));
     };
     Some(answer(match rest {
         ["eco"] => real().to_eco().inspect(|()| forget()),
@@ -79,8 +80,62 @@ pub fn command(args: &[&str]) -> Option<ExitCode> {
             .and_then(|()| fs::write(AT_BOOT, ""))
             .map_err(|e| Stop::Failed(format!("cannot write {AT_BOOT}: {e}"))),
         ["boot"] => at_boot(),
+        ["eco-now"] => eco_now(),
+        ["eco-now-run"] => eco_now_run(),
         _ => Err(Stop::Failed("unknown command".into())),
     }))
+}
+
+/// Waits a moment: `eco-now` still holds the lock when `eco-now-run` starts.
+fn lock() -> Option<File> {
+    let file = File::create(LOCK).ok()?;
+    for _ in 0..20 {
+        if file.try_lock().is_ok() {
+            return Some(file);
+        }
+        thread::sleep(Duration::from_millis(100));
+    }
+    None
+}
+
+/// Hands over to systemd, because everything in the session ends with the desktop.
+/// systemd also opens the desktop again, even if the switch fails, crashes or hangs.
+fn eco_now() -> Result<(), Stop> {
+    let m = real();
+    m.may_go_eco()?;
+    let exe = std::env::current_exe().map_err(|e| Stop::Failed(e.to_string()))?;
+    let args = [
+        "--unit=asus-gpu-toggle-eco-now",
+        "--collect",
+        "--property=RuntimeMaxSec=90",
+        "--property=ExecStopPost=systemctl --no-block start display-manager.service",
+        &exe.to_string_lossy(),
+        "--root",
+        "eco-now-run",
+    ];
+    if m.os.run("systemd-run", &args) { Ok(()) } else { Err(Stop::Failed("systemd-run failed".into())) }
+}
+
+fn eco_now_run() -> Result<(), Stop> {
+    let m = real();
+    m.may_go_eco()?;
+    if !m.os.run("systemctl", &["stop", "display-manager.service"]) {
+        return Err(Stop::Failed("cannot close the desktop".into()));
+    }
+    retry(30, Duration::from_millis(500)).inspect(|()| forget())
+}
+
+/// Tries again while something still holds the card.
+fn retry(times: u32, pause: Duration) -> Result<(), Stop> {
+    let mut result = real().to_eco();
+    for _ in 0..times {
+        if !matches!(result, Err(Stop::Busy(_) | Stop::Failed(_))) {
+            break;
+        }
+        thread::sleep(pause);
+        result = real().to_eco();
+    }
+    result
 }
 
 fn at_boot() -> Result<(), Stop> {
@@ -88,15 +143,7 @@ fn at_boot() -> Result<(), Stop> {
         return Ok(());
     }
     forget(); // first, so that trouble here cannot repeat at every boot
-    let mut result = real().to_eco();
-    for _ in 0..5 {
-        if !matches!(result, Err(Stop::Busy(_) | Stop::Failed(_))) {
-            break;
-        }
-        thread::sleep(Duration::from_secs(1));
-        result = real().to_eco();
-    }
-    result
+    retry(5, Duration::from_secs(1))
 }
 
 fn answer(result: Result<(), Stop>) -> ExitCode {

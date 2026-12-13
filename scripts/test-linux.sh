@@ -3,7 +3,8 @@
 # Made for a live USB session, but works on an installed system too.
 #
 #   curl -fLO https://raw.githubusercontent.com/EthernalFire58/asus-gpu-toggle/main/scripts/test-linux.sh
-#   bash test-linux.sh
+#   bash test-linux.sh            tests the latest release
+#   bash test-linux.sh 1.2.0      tests that version, such as a pre-release
 #
 # At the end it puts back the GPU mode it found. With --after-desktop it is the second
 # half of the test, which the script starts by itself.
@@ -69,10 +70,10 @@ since=$(date '+%Y-%m-%d %H:%M:%S')
 : > "$report"
 
 say "Installing"
-if ! command -v $name >/dev/null; then
+version=${1:-$(curl -fsSLo /dev/null -w '%{url_effective}' $repo/releases/latest | sed 's/.*\/v//')}
+if [ "$($name --version 2>/dev/null)" != "$version" ]; then
     work=$(mktemp -d)
     cd "$work" || exit 1
-    version=$(curl -fsSLo /dev/null -w '%{url_effective}' $repo/releases/latest | sed 's/.*\/v//')
     archive=$name-$version-linux-x64.tar.gz
     if ! curl -fLO "$repo/releases/download/v$version/$archive" || ! curl -fsSLO "$repo/releases/download/v$version/$archive.sha256"; then
         echo "Download failed. Is the internet connected?"; exit 1
@@ -85,6 +86,7 @@ fi
 say "This laptop"
 # shellcheck disable=SC1091
 note "system: $(. /etc/os-release; echo "$PRETTY_NAME"), ${XDG_CURRENT_DESKTOP:-no desktop} on ${XDG_SESSION_TYPE:-?}"
+note "plasma: $(plasmashell --version 2>/dev/null || echo none)"
 $name --status | tee -a "$report"
 state
 before=$(eco)
@@ -102,12 +104,29 @@ sleep 5; state
 read -r -p "Did a notification appear? [y/n] " a; note "notification seen: $a"
 read -r -p "Were you asked for a password in this step, after the installation? [y/n] " a; note "password asked: $a"
 
-say "2. To Eco, as the key would do it"
-echo "If the desktop uses the card, it should say so and change nothing."
-sleep 1
-if try $name --eco; then note "RESULT eco from desktop: works"; else note "RESULT eco from desktop: refused or failed"; fi
-tail -n 2 "${XDG_STATE_HOME:-$HOME/.local/state}/$name/log.txt" | sed 's/^/   log: /' | tee -a "$report"
+say "2. To Eco, as the key would do it, with the desktop open"
+echo "The screen may flicker once. Your open programs should stay open."
+echo "To be safe, save your work first."
+read -r -p "Press Enter to go on " _
+eco_works=no
+if try $name --eco; then eco_works=yes; note "RESULT eco from desktop: works"; else note "RESULT eco from desktop: refused or failed"; fi
+tail -n 1 "${XDG_STATE_HOME:-$HOME/.local/state}/$name/log.txt" | sed 's/^/   log: /' | tee -a "$report"
 sleep 2; state
+read -r -p "Are the desktop and your programs still open and working? [y/n] " a; note "desktop still works: $a"
+
+if [ $eco_works = yes ]; then
+    say "3. Both ways once more"
+    if try $name --standard; then note "RESULT standard, second time: works"; else note "RESULT standard, second time: FAILED"; fi
+    sleep 5; state
+    if try $name --eco; then note "RESULT eco, second time: works"; else note "RESULT eco, second time: FAILED"; fi
+    sleep 2; state
+    read -r -p "Is everything still working? [y/n] " a; note "still works after the second time: $a"
+    if [ "$before" = 0 ]; then try $name --standard; fi
+    kernel_log "$since"
+    note "finished, eco=$(eco)"
+    say "Done, and everything worked. The report is $report"
+    exit
+fi
 
 say "3. Both ways with the desktop closed"
 echo "The screen goes dark for up to a minute, then the desktop comes back."

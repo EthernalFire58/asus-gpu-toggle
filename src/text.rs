@@ -32,6 +32,9 @@ pub struct Text {
     pub queued: &'static str,
     pub queued_hint: &'static str,
     pub needs_restart: &'static str,
+    pub closes_everything: &'static str,
+    pub nothing_changed: &'static str,
+    pub needs_terminal: &'static str,
 }
 
 pub static EN: Text = Text {
@@ -63,6 +66,9 @@ pub static EN: Text = Text {
     queued: "Eco at next restart",
     queued_hint: "The GPU stays on until then",
     needs_restart: "Restart to use the graphics card",
+    closes_everything: "This closes the desktop and EVERY OPEN PROGRAM, without saving. Go on? [y/N]",
+    nothing_changed: "Nothing was changed.",
+    needs_terminal: "Run --eco-now in a terminal: it has to ask you first.",
 };
 
 pub static TR: Text = Text {
@@ -94,6 +100,9 @@ pub static TR: Text = Text {
     queued: "Yeniden başlatınca Eco",
     queued_hint: "Ekran kartı o zamana kadar açık kalır",
     needs_restart: "Ekran kartı için yeniden başlat",
+    closes_everything: "Bu, masaüstünü ve AÇIK OLAN TÜM PROGRAMLARI kaydetmeden kapatır. Devam edilsin mi? [e/H]",
+    nothing_changed: "Hiçbir şey değişmedi.",
+    needs_terminal: "--eco-now komutunu terminalde çalıştır: önce sana sorması gerekiyor.",
 };
 
 pub fn for_locale(locale: &str) -> &'static Text {

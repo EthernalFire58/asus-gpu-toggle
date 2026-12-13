@@ -31,6 +31,8 @@ asus-gpu-toggle - switch an ASUS laptop between Eco and Standard GPU mode
   asus-gpu-toggle --status     print what was detected, change nothing
   asus-gpu-toggle --preview eco|standard|warning [file.png]
                                show a notice, or save it as an image, change nothing
+  asus-gpu-toggle --eco-now    close the desktop, turn the GPU off, open the desktop again;
+                               asks first (Linux, for when --eco finds the GPU in use)
   asus-gpu-toggle --add-shortcut, --remove-shortcut
                                Start menu entry, for linking a key (Windows)
   asus-gpu-toggle --version";
@@ -69,6 +71,8 @@ fn main() -> ExitCode {
         [] | ["--toggle"] => app.switch(Request::Toggle),
         ["--eco"] => app.switch(Request::Eco),
         ["--standard"] => app.switch(Request::Standard),
+        #[cfg(target_os = "linux")]
+        ["--eco-now"] => platform::eco_now(&app),
         ["--status"] => {
             let status = format!("asus-gpu-toggle {}\n{}", env!("CARGO_PKG_VERSION"), platform::status());
             app.store.log(&status.replace('\n', "; "));

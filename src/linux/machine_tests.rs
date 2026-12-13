@@ -15,6 +15,8 @@ struct Fake {
     stuck: Option<&'static str>,
     firmware_refuses: bool,
     card_returns: bool,
+    /// KDE closes the card when told that it was unplugged.
+    kde_lets_go: bool,
 }
 
 impl Fake {
@@ -35,12 +37,22 @@ impl Fake {
         self.put("sys/bus/pci/devices/0000:01:00.0/drm/card1/card1-HDMI-A-1/status", "disconnected");
         self.put("sys/bus/pci/devices/0000:01:00.0/drm/card1/card1-eDP-2/status", "connected");
         self.put("sys/bus/pci/devices/0000:01:00.0/drm/renderD129/dev", "226:129");
+        for node in ["card1", "renderD129"] {
+            self.put(&format!("sys/bus/pci/devices/0000:01:00.0/drm/{node}/uevent"), "");
+        }
     }
 
     fn process(&self, pid: u32, name: &str, opens: &str) {
         self.put(&format!("proc/{pid}/comm"), name);
         fs::create_dir_all(self.root.join(format!("proc/{pid}/fd"))).unwrap();
         symlink(opens, self.root.join(format!("proc/{pid}/fd/7"))).unwrap();
+    }
+
+    /// What was found on a real laptop with KDE Plasma on Wayland.
+    fn kde(&self) {
+        for (pid, name) in [(1, "systemd"), (700, "systemd-logind"), (701, "kwin_wayland"), (702, "Xwayland")] {
+            self.process(pid, name, "/dev/dri/card1");
+        }
     }
 
     fn disabled(&self) -> bool {
@@ -56,6 +68,14 @@ impl Os for Fake {
         self.log.borrow_mut().push(format!("{value} > {short}"));
         if short.ends_with("/remove") {
             return fs::remove_dir_all(path.parent().unwrap());
+        }
+        if short.ends_with("/uevent") {
+            if value == "remove" && self.kde_lets_go {
+                for pid in [1, 700, 701, 702] {
+                    let _ = fs::remove_dir_all(self.root.join(format!("proc/{pid}")));
+                }
+            }
+            return Ok(());
         }
         if short == "sys/bus/pci/rescan" {
             if !self.disabled() && self.card_returns {
@@ -95,8 +115,15 @@ impl Drop for Fake {
 fn laptop(dir: &str, file: &str) -> Machine<Fake> {
     static N: AtomicU32 = AtomicU32::new(0);
     let root = std::env::temp_dir().join(format!("agt-{}-{}", std::process::id(), N.fetch_add(1, Ordering::Relaxed)));
-    let os =
-        Fake { root: root.clone(), log: RefCell::default(), active: vec![], stuck: None, firmware_refuses: false, card_returns: true };
+    let os = Fake {
+        root: root.clone(),
+        log: RefCell::default(),
+        active: vec![],
+        stuck: None,
+        firmware_refuses: false,
+        card_returns: true,
+        kde_lets_go: true,
+    };
     os.put(&format!("{dir}/dgpu_disable{file}"), "0");
     os.put(&format!("{dir}/gpu_mux_mode{file}"), "1");
     os.put("sys/bus/pci/devices/0000:00:02.0/class", "0x030000");
@@ -168,6 +195,56 @@ fn never_touches_a_card_in_use() {
         assert_eq!(m.to_eco(), Err(Stop::Busy(vec!["blender".into()])));
         assert!(log(&m).is_empty());
     }
+}
+
+const CARD: &str = "sys/bus/pci/devices/0000:01:00.0/drm/card1/uevent";
+const RENDER: &str = "sys/bus/pci/devices/0000:01:00.0/drm/renderD129/uevent";
+
+#[test]
+fn kde_lets_go_without_closing() {
+    let m = new_kernel();
+    m.os.kde();
+    assert_eq!(m.to_eco(), Ok(()));
+    let l = log(&m);
+    assert_eq!(l[..2], [format!("remove > {CARD}"), format!("remove > {RENDER}")]);
+    assert!(l[2].starts_with("rmmod"), "{l:?}");
+    assert_eq!(m.eco(), Some(true));
+}
+
+#[test]
+fn kde_that_does_not_let_go() {
+    let mut m = new_kernel();
+    m.os.kde_lets_go = false;
+    m.os.kde();
+    assert!(matches!(m.to_eco(), Err(Stop::Busy(u)) if u.contains(&"kwin_wayland".to_owned())));
+    let expected = [("remove", CARD), ("remove", RENDER), ("add", CARD), ("add", RENDER)].map(|(e, n)| format!("{e} > {n}"));
+    assert_eq!(log(&m), expected, "the message is taken back and nothing else happens");
+}
+
+#[test]
+fn kde_is_left_alone_while_a_program_uses_the_card() {
+    let m = new_kernel();
+    m.os.kde();
+    m.os.process(800, "blender", "/dev/dri/renderD129");
+    refuses(&m, Stop::Busy(vec!["blender".into()]));
+}
+
+#[test]
+fn kde_gets_the_card_back_after_a_failure() {
+    let mut m = new_kernel();
+    m.os.stuck = Some("nvidia_drm");
+    m.os.kde();
+    assert!(matches!(m.to_eco(), Err(Stop::Failed(_))));
+    assert!(log(&m).ends_with(&[format!("add > {CARD}"), format!("add > {RENDER}")]));
+}
+
+#[test]
+fn other_desktops_are_not_sent_events() {
+    let m = new_kernel();
+    m.os.process(701, "gnome-shell", "/dev/dri/card1");
+    m.os.process(700, "systemd-logind", "/dev/dri/card1");
+    refuses(&m, Stop::Busy(vec!["gnome-shell".into()]));
+    assert!(m.may_go_eco().is_ok(), "closing the desktop would help");
 }
 
 #[track_caller]

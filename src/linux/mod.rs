@@ -4,6 +4,7 @@ mod machine;
 mod notify;
 mod root;
 
+use std::io::{BufRead, IsTerminal, Write};
 use std::path::PathBuf;
 use std::sync::mpsc::Receiver;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -12,7 +13,7 @@ use crate::config::{Config, Confirm};
 use crate::draw::{Icon, Notice};
 use crate::switch::{Request, Situation, Usage, Verdict, judge};
 use crate::{App, Show};
-use machine::Stop;
+use machine::{DESKTOP_HELPERS, Stop};
 use root::Reply;
 
 pub use root::command as root_command;
@@ -144,9 +145,41 @@ pub fn perform(app: &App, request: Request, confirmed: bool, show: Show) -> bool
     }
 }
 
+/// `--eco-now`: for when the desktop does not let go of the card. Asks first, because closing
+/// the desktop closes every program in it.
+pub fn eco_now(app: &App) -> bool {
+    let t = app.text;
+    let m = root::real();
+    if m.eco() == Some(true) {
+        println!("{}: {}", t.eco, t.gpu_off);
+        return true;
+    }
+    if !std::io::stdin().is_terminal() {
+        eprintln!("{}", t.needs_terminal);
+        return false;
+    }
+    print!("{} ", t.closes_everything);
+    let _ = std::io::stdout().flush();
+    let mut reply = String::new();
+    let _ = std::io::stdin().lock().read_line(&mut reply);
+    if !["y", "yes", "e", "evet"].contains(&reply.trim().to_lowercase().as_str()) {
+        println!("{}", t.nothing_changed);
+        return false;
+    }
+    let result = root::ask("eco-now");
+    app.store.log(&format!("eco-now: {result:?}"));
+    match result {
+        Reply::Done(Ok(())) => true,
+        other => {
+            eprintln!("{}: {other:?}", t.failed);
+            false
+        }
+    }
+}
+
 /// Leaves out helpers that hold the card on behalf of the desktop, unless there is nothing else to name.
 fn telling(names: &[String]) -> Vec<&str> {
-    let helper = |n: &&str| ["systemd", "systemd-logind", "Xwayland"].contains(n);
+    let helper = |n: &&str| DESKTOP_HELPERS.contains(n);
     let all = || names.iter().map(String::as_str);
     if all().all(|n| helper(&n)) { all().collect() } else { all().filter(|n| !helper(n)).collect() }
 }
