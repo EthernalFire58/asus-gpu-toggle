@@ -100,8 +100,7 @@ Günlük aynı klasördeki `log.txt` dosyasındadır.
 
 | Bilgisayar | Sistem | Sürücü | Sonuç |
 | --- | --- | --- | --- |
-| ROG Strix G16 G614JZ (RTX 4080) | CachyOS, çekirdek 7.1, Wayland üzerinde KDE Plasma | nouveau | Standart'a geçiş masaüstü açıkken çalışıyor. Eco'ya geçiş masaüstü kapalıyken çalışıyor, açıkken kartı KDE tutuyor |
-| Herhangi biri | Herhangi biri | NVIDIA'nın kendi sürücüsü | Yalnızca taklit edilmiş bir bilgisayarda denendi |
+| ROG Strix G16 G614JZ (RTX 4080) | CachyOS, çekirdek 7.1, Wayland üzerinde KDE Plasma 6.7 | NVIDIA 610 (açık çekirdek modülü) ve nouveau | Masaüstü kapalıyken iki yönde de çalışıyor. Masaüstü açıkken Standart'a geçiş çalışıyor; Eco'ya geçilemiyor, çünkü kartı KDE tutuyor |
 
 Çekirdekteki ASUS sürücülerinin sunduğu anahtarı kullanır (`asus-armoury`, eski çekirdeklerde `asus-nb-wmi`). Bu yüzden systemd kullanan her dağıtımda çalışması beklenir. Ayrıca çoğu masaüstünde hazır gelen `pkexec` (polkit) ve `notify-send` (libnotify) gerekir.
 
@@ -131,8 +130,8 @@ bash test-linux.sh
 Windows'tan farkları:
 
 - Kartın elektriği kesilmeden önce ekran kartı sürücüsünün boşaltılması gerekir, bu da ancak kartı hiçbir şey kullanmıyorken olur. Program hiçbir şeyi senin yerine kapatmaz. Kartı kullananları gösterir, ikinci basışta geçişi yeniden başlatmaya bırakır.
-- KDE tüm ekran kartlarını açık tutar. Harici kartı başka bir şey kullanmıyorsa program KDE'ye kartın çıkarıldığını söyler, KDE de programların açık kalırken kartı bırakır. **Bu yöntem yeni ve gerçek bir masaüstünde henüz denenmedi**, önce çalışmalarını kaydet. KDE kartı bırakmazsa hiçbir şey değişmez.
-- Bu yetmezse `asus-gpu-toggle --eco-now` masaüstünü kapatır, geçişi yapar ve yeniden başlatmadan masaüstünü geri açar. Açık programların hepsi kapanacağı için önce sorar. Tuşa ikinci kez basmak ise geçişi bir sonraki yeniden başlatmaya bırakır.
+- KDE tüm ekran kartlarını açık tutar, bu yüzden masaüstü açıkken Eco'ya genelde geçilemez. Program bunu zorlamaz: Plasma 6.7 ve sonrasında KDE kartı tam bırakmıyor, kartı yine de almak sistemi dondurabilir. Standart'a ise her zaman geçilebilir.
+- Eco'ya geçmenin iki yolu var. Tuşa ikinci kez basarsan geçiş bir sonraki yeniden başlatmaya kalır. `asus-gpu-toggle --eco-now` ise masaüstünü kapatır, geçişi yapar ve yeniden başlatmadan masaüstünü geri açar. Açık programların hepsi kapanacağı için önce sorar.
 - Bilgisayarın başında oturum açmış kişi parola girmeden geçiş yapabilir. [Polkit kuralı](packaging/linux/io.github.ethernalfire58.asus-gpu-toggle.policy) yalnızca bu programı kapsar.
 - `supergfxd` ile birlikte çalışmaz. Zaten [supergfxctl](https://gitlab.com/asus-linux/supergfxctl) kullanıyorsan buna ihtiyacın yok.
 

@@ -20,9 +20,7 @@ const AMD: &str = "0x1002";
 /// In the order they can be unloaded.
 const NVIDIA_MODULES: [&str; 5] = ["nvidia_peermem", "nvidia_drm", "nvidia_modeset", "nvidia_uvm", "nvidia"];
 const NVIDIA_SERVICES: [&str; 2] = ["nvidia-persistenced", "nvidia-powerd"];
-/// KDE's compositor opens every graphics card, and closes one that is unplugged.
-const KWIN: &str = "kwin_wayland";
-/// These hold a card only on behalf of the compositor, and let go together with it.
+/// These hold a card only on behalf of the desktop.
 pub const DESKTOP_HELPERS: [&str; 3] = ["Xwayland", "systemd", "systemd-logind"];
 
 /// Everything that changes the system goes through here, so tests can watch it.
@@ -193,46 +191,16 @@ impl<O: Os> Machine<O> {
         let Some(gpu) = gpu else {
             return self.set_disabled(true).map_err(Stop::Failed); // already off the bus
         };
-        self.free(&gpu)?;
+        // Nothing is closed or talked out of the card here. Telling KDE that the card was
+        // unplugged worked up to Plasma 6.6, but from 6.7 on it does not fully let go.
+        let users = self.users(&gpu);
+        if !users.is_empty() {
+            return Err(Stop::Busy(users));
+        }
         self.detach(&gpu).and_then(|()| self.set_disabled(true)).map_err(|reason| {
             self.attach(gpu.vendor == NVIDIA);
-            self.announce(&gpu, "add");
             Stop::Failed(reason)
         })
-    }
-
-    /// Makes sure nothing holds the card. Programs are never closed, but KDE can be asked
-    /// to let go: it is told that the card was unplugged, as happens with external cards.
-    fn free(&self, gpu: &Gpu) -> Result<(), Stop> {
-        let users = self.users(gpu);
-        let (desktop, programs): (Vec<_>, Vec<_>) = users.into_iter().partition(|u| u == KWIN || DESKTOP_HELPERS.contains(&u.as_str()));
-        if !programs.is_empty() {
-            return Err(Stop::Busy(programs));
-        }
-        if desktop.is_empty() {
-            return Ok(());
-        }
-        if !desktop.iter().any(|u| u == KWIN) {
-            return Err(Stop::Busy(desktop));
-        }
-        self.announce(gpu, "remove");
-        for _ in 0..50 {
-            self.os.sleep(Duration::from_millis(100));
-            if self.users(gpu).is_empty() {
-                return Ok(());
-            }
-        }
-        self.announce(gpu, "add"); // it did not let go: take the message back
-        Err(Stop::Busy(self.users(gpu)))
-    }
-
-    /// Sends the event that programs get when a graphics card is plugged in or out.
-    fn announce(&self, gpu: &Gpu, event: &str) {
-        let mut nodes = Self::drm(gpu);
-        nodes.sort(); // card1 before renderD129
-        for node in nodes {
-            let _ = self.os.write(&node.join("uevent"), event);
-        }
     }
 
     pub fn to_standard(&self) -> Result<(), Stop> {

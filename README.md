@@ -100,8 +100,7 @@ The log is `log.txt` in the same folder.
 
 | Laptop | System | Driver | Result |
 | --- | --- | --- | --- |
-| ROG Strix G16 G614JZ (RTX 4080) | CachyOS, kernel 7.1, KDE Plasma on Wayland | nouveau | To Standard: works from the desktop. To Eco: works with the desktop closed; with it open, KDE holds the card |
-| Any | Any | NVIDIA's own driver | Tested only against a simulated laptop |
+| ROG Strix G16 G614JZ (RTX 4080) | CachyOS, kernel 7.1, KDE Plasma 6.7 on Wayland | NVIDIA 610 (open kernel module) and nouveau | Works both ways with the desktop closed. With it open, going to Standard works; going to Eco does not, because KDE holds the card |
 
 It uses the switch that the kernel's ASUS drivers offer (`asus-armoury`, or `asus-nb-wmi` on older kernels), so any distribution with systemd should do. It also needs `pkexec` (polkit) and `notify-send` (libnotify), which most desktops have.
 
@@ -131,8 +130,8 @@ bash test-linux.sh
 What differs from Windows:
 
 - The graphics driver has to be unloaded before the card loses power, which is only possible while nothing uses the card. The program never closes anything for you. It names what is using the card, and a second press leaves the switch to the next restart.
-- KDE holds every graphics card. When nothing else uses the discrete one, the program tells KDE that the card was unplugged, so that KDE lets go of it while your programs stay open. **This is new and has not been tested on a real desktop yet**, so save your work first. If KDE does not let go, nothing changes.
-- If that is not enough, `asus-gpu-toggle --eco-now` closes the desktop, switches, and opens it again, without a restart. It asks first, because every open program is closed. A second press of the key leaves the switch to the next restart instead.
+- KDE holds every graphics card, so going to Eco is usually not possible while the desktop is open. The program does not force it: with Plasma 6.7 and later, KDE does not fully let go of a card, and taking it away anyway can freeze the system. Going to Standard works at any time.
+- You have two ways to get to Eco. A second press of the key leaves the switch to the next restart. Or `asus-gpu-toggle --eco-now` closes the desktop, switches, and opens it again without a restart. It asks first, because every open program is closed.
 - The person logged in at the laptop can switch without a password. The [polkit rule](packaging/linux/io.github.ethernalfire58.asus-gpu-toggle.policy) covers this program only.
 - It does not run next to `supergfxd`. If you already use [supergfxctl](https://gitlab.com/asus-linux/supergfxctl), you do not need this.
 

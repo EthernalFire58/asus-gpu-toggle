@@ -3,11 +3,10 @@
 # Made for a live USB session, but works on an installed system too.
 #
 #   curl -fLO https://raw.githubusercontent.com/EthernalFire58/asus-gpu-toggle/main/scripts/test-linux.sh
-#   bash test-linux.sh            tests the latest release
-#   bash test-linux.sh 1.2.0      tests that version, such as a pre-release
+#   bash test-linux.sh            tests the newest version, also a pre-release
+#   bash test-linux.sh 1.1.2      tests that version
 #
-# At the end it puts back the GPU mode it found. With --after-desktop it is the second
-# half of the test, which the script starts by itself.
+# It closes no programs, and at the end it puts back the GPU mode it found.
 set -u
 
 repo=https://github.com/EthernalFire58/asus-gpu-toggle
@@ -44,33 +43,19 @@ kernel_log() {
     journalctl -k --since "$1" --no-pager -o cat 2>/dev/null | grep -iE 'asus|nvidia|nouveau|amdgpu|pci 0000|BUG|Oops|Call Trace' | uniq -c | tail -60 | sed 's/^/   /' >> "$report"
 }
 
-if [ "${1:-}" = --after-desktop ]; then
-    # Started as root by systemd-run: the desktop is closed, so nothing should hold the card.
-    report=$2 before=$3 since=$4
-    note ""; note "### with the desktop closed"
-    systemctl stop display-manager.service
-    sleep 4
-    try $name --root standard; sleep 3
-    if try $name --root eco; then note "RESULT eco without desktop: works"; else note "RESULT eco without desktop: FAILED"; fi
-    state; sleep 2
-    if try $name --root standard; then note "RESULT standard without desktop: works"; else note "RESULT standard without desktop: FAILED"; fi
-    state
-    if [ "$before" = 1 ]; then try $name --root eco; fi
-    kernel_log "$since"
-    note "finished, eco=$(eco)"
-    sync
-    systemctl start display-manager.service
-    exit
-fi
-
 if [ "$(id -u)" -eq 0 ]; then echo "Run this as your normal user, not with sudo."; exit 1; fi
-self=$(readlink -f "$0") # before any cd
 report=$HOME/asus-gpu-toggle-report.txt
 since=$(date '+%Y-%m-%d %H:%M:%S')
 : > "$report"
 
 say "Installing"
-version=${1:-$(curl -fsSLo /dev/null -w '%{url_effective}' $repo/releases/latest | sed 's/.*\/v//')}
+newest() {
+    curl -fsSL "https://api.github.com/repos/${repo#https://github.com/}/releases?per_page=30" |
+        sed -n 's/.*"tag_name": *"v\([0-9.]*\)".*/\1/p' | sort -V | tail -n 1
+}
+version=${1:-$(newest)}
+if [ -z "$version" ]; then echo "Cannot reach GitHub. Is the internet connected?"; exit 1; fi
+echo "Testing version $version"
 if [ "$($name --version 2>/dev/null)" != "$version" ]; then
     work=$(mktemp -d)
     cd "$work" || exit 1
@@ -102,53 +87,24 @@ if [ "$before" = 0 ]; then note "(already in Standard)"; fi
 if try $name --standard; then note "RESULT standard from desktop: works"; else note "RESULT standard from desktop: FAILED"; fi
 sleep 5; state
 read -r -p "Did a notification appear? [y/n] " a; note "notification seen: $a"
-read -r -p "Were you asked for a password in this step, after the installation? [y/n] " a; note "password asked: $a"
 
-say "2. To Eco, as the key would do it, with the desktop open"
-echo "The screen may flicker once. Your open programs should stay open."
-echo "To be safe, save your work first."
-read -r -p "Press Enter to go on " _
-eco_works=no
-if try $name --eco; then eco_works=yes; note "RESULT eco from desktop: works"; else note "RESULT eco from desktop: refused or failed"; fi
+say "2. To Eco, as the key would do it"
+echo "With KDE open this is expected to say that the GPU is in use, and to change nothing."
+echo "Nothing is closed."
+sleep 1
+if try $name --eco; then note "RESULT eco from desktop: works"; else note "RESULT eco from desktop: refused"; fi
 tail -n 1 "${XDG_STATE_HOME:-$HOME/.local/state}/$name/log.txt" | sed 's/^/   log: /' | tee -a "$report"
 sleep 2; state
-read -r -p "Are the desktop and your programs still open and working? [y/n] " a; note "desktop still works: $a"
 
-if [ $eco_works = yes ]; then
-    say "3. Both ways once more"
-    if try $name --standard; then note "RESULT standard, second time: works"; else note "RESULT standard, second time: FAILED"; fi
-    sleep 5; state
-    if try $name --eco; then note "RESULT eco, second time: works"; else note "RESULT eco, second time: FAILED"; fi
-    sleep 2; state
-    read -r -p "Is everything still working? [y/n] " a; note "still works after the second time: $a"
-    say "4. The key"
-    echo "Press M3 (or the key you chose) once and wait 10 seconds. Nothing to press? Just go on."
-    key_before=$(eco)
-    read -r -p "Then press Enter " _
-    note "key: eco was $key_before, is now $(eco)"
-    if [ "$(eco)" != "$before" ]; then
-        if [ "$before" = 0 ]; then try $name --standard; else try $name --eco; fi
-    fi
-    kernel_log "$since"
-    note "finished, eco=$(eco)"
-    say "Done, and everything worked. The report is $report"
-    exit
-fi
+say "3. The key"
+echo "Press the key once: M3, or the one you chose during the installation."
+echo "It should show the same notification as step 2. Wait 10 seconds for it."
+read -r -p "Did it? [y/n] " a; note "key works: $a"
+read -r -p "Did the microphone react to the key? [y/n] " a; note "key still mutes the microphone: $a"
 
-say "3. Both ways with the desktop closed"
-echo "The screen goes dark for up to a minute, then the desktop comes back."
-echo "EVERY OPEN PROGRAM IS CLOSED. Save your work first."
-read -r -p "Go on? [y/N] " a
-if [ "$a" != y ]; then
-    note "(step 3 skipped)"
-    if [ "$before" != "$(eco)" ]; then
-        if [ "$before" = 1 ]; then try $name --eco; else try $name --standard; fi
-    fi
-    kernel_log "$since"
-    echo "The report is $report"
-    exit
+if [ "$before" != "$(eco)" ]; then
+    if [ "$before" = 1 ]; then try $name --eco; else try $name --standard; fi
 fi
-sudo install -m 755 "$self" /run/$name-test.sh
-echo "When the desktop is back, open: $report"
-sleep 3
-sudo systemd-run --unit=$name-test --collect bash /run/$name-test.sh --after-desktop "$report" "$before" "$since"
+kernel_log "$since"
+note "finished, eco=$(eco)"
+say "Done. The report is $report"

@@ -4,7 +4,7 @@
 //!   asus-gpu-toggle --root eco-at-boot      switch at the next boot, before the desktop starts
 //!   asus-gpu-toggle --root boot             do what eco-at-boot asked for
 //!   asus-gpu-toggle --root eco-now          close the desktop, switch, and open it again
-//!   asus-gpu-toggle --root eco-now-run      the part of eco-now that outlives the desktop
+//!   asus-gpu-toggle --root eco-now-run UID  the part of eco-now that outlives the desktop
 //!
 //! It takes nothing else from the caller, and answers with an exit code and a text on stdout.
 
@@ -81,7 +81,7 @@ pub fn command(args: &[&str]) -> Option<ExitCode> {
             .map_err(|e| Stop::Failed(format!("cannot write {AT_BOOT}: {e}"))),
         ["boot"] => at_boot(),
         ["eco-now"] => eco_now(),
-        ["eco-now-run"] => eco_now_run(),
+        ["eco-now-run", uid] => eco_now_run(uid),
         _ => Err(Stop::Failed("unknown command".into())),
     }))
 }
@@ -104,6 +104,8 @@ fn eco_now() -> Result<(), Stop> {
     let m = real();
     m.may_go_eco()?;
     let exe = std::env::current_exe().map_err(|e| Stop::Failed(e.to_string()))?;
+    let caller = ["PKEXEC_UID", "SUDO_UID"].iter().find_map(|v| user_id(&std::env::var(v).ok()?));
+    let uid = caller.ok_or_else(|| Stop::Failed("cannot tell whose desktop this is".into()))?.to_string();
     let args = [
         "--unit=asus-gpu-toggle-eco-now",
         "--collect",
@@ -112,16 +114,27 @@ fn eco_now() -> Result<(), Stop> {
         &exe.to_string_lossy(),
         "--root",
         "eco-now-run",
+        &uid,
     ];
     if m.os.run("systemd-run", &args) { Ok(()) } else { Err(Stop::Failed("systemd-run failed".into())) }
 }
 
-fn eco_now_run() -> Result<(), Stop> {
+/// A normal user, never root.
+fn user_id(text: &str) -> Option<u32> {
+    text.parse().ok().filter(|uid| *uid != 0)
+}
+
+fn eco_now_run(uid: &str) -> Result<(), Stop> {
+    let uid = user_id(uid).ok_or_else(|| Stop::Failed("not a user".into()))?;
     let m = real();
     m.may_go_eco()?;
     if !m.os.run("systemctl", &["stop", "display-manager.service"]) {
         return Err(Stop::Failed("cannot close the desktop".into()));
     }
+    // The user's services live on for some seconds after the desktop. A new desktop that
+    // starts in that time shares them with the old one, whose cleanup then takes away its
+    // settings: KDE came back without any applications. So wait until they have ended.
+    m.os.run("systemctl", &["stop", &format!("user@{uid}.service")]);
     retry(30, Duration::from_millis(500)).inspect(|()| forget())
 }
 
@@ -217,6 +230,14 @@ mod tests {
         assert_eq!(parse(Some(126), ""), Reply::Denied);
         assert_eq!(parse(Some(16), "a\nb c"), Reply::Done(Err(Stop::Busy(vec!["a".into(), "b c".into()]))));
         assert!(matches!(parse(None, ""), Reply::Done(Err(Stop::Failed(_)))));
+    }
+
+    #[test]
+    fn only_normal_users() {
+        assert_eq!(user_id("1000"), Some(1000));
+        for bad in ["0", "", "-1", "1000.service", "a"] {
+            assert_eq!(user_id(bad), None, "{bad}");
+        }
     }
 
     #[test]
