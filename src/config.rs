@@ -1,4 +1,4 @@
-//! Optional settings, read from `config.ini` in the data folder.
+//! Optional settings, read from `config.ini`.
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Confirm {
@@ -20,6 +20,8 @@ pub struct Config {
     /// `None` follows Windows.
     pub language: Option<String>,
     pub confirm: Confirm,
+    /// Windows only. On Linux the desktop places notifications.
+    #[cfg_attr(target_os = "linux", allow(dead_code))]
     pub position: Position,
     pub duration_ms: u64,
 }

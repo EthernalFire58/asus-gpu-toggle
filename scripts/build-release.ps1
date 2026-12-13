@@ -1,4 +1,4 @@
-# Builds dist\asus-gpu-toggle-<version>-x64.zip without local folder names inside the program.
+# Builds dist\asus-gpu-toggle-<version>-windows-x64.zip without local folder names inside the program.
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 $cargoHome = if ($env:CARGO_HOME) { $env:CARGO_HOME } else { Join-Path $env:USERPROFILE '.cargo' }
@@ -18,7 +18,7 @@ $dist = Join-Path $root 'dist'
 $stage = Join-Path $dist 'asus-gpu-toggle'
 New-Item -ItemType Directory -Force $stage | Out-Null
 Copy-Item (Join-Path $target 'release\asus-gpu-toggle.exe'), (Join-Path $root 'install.ps1'), (Join-Path $root 'LICENSE'), (Join-Path $root 'README.md'), (Join-Path $root 'README.tr.md') $stage -Force
-$zip = Join-Path $dist "asus-gpu-toggle-$version-x64.zip"
+$zip = Join-Path $dist "asus-gpu-toggle-$version-windows-x64.zip"
 Compress-Archive -Path $stage -DestinationPath $zip -Force
 $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
 "$hash  $(Split-Path $zip -Leaf)" | Set-Content "$zip.sha256" -Encoding ascii

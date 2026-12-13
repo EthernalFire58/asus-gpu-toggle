@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=GPU Toggle
+Comment=Switch between Eco and Standard GPU mode
+Comment[tr]=Eco ve Standart GPU modu arasında geç
+Exec=/usr/local/bin/asus-gpu-toggle
+Icon=video-display
+Categories=System;HardwareSettings;Settings;
+Keywords=asus;gpu;eco;nvidia;amd;
+Terminal=false

@@ -29,10 +29,21 @@ pub struct Fonts {
 
 impl Fonts {
     /// Segoe UI from Windows. Without it the icon alone is drawn.
+    #[cfg(windows)]
     pub fn load() -> Self {
         let windows = std::env::var("WINDIR").unwrap_or_else(|_| r"C:\Windows".into());
         let open = |name: &str| FontVec::try_from_vec(std::fs::read(format!(r"{windows}\Fonts\{name}")).ok()?).ok();
         Self { regular: open("segoeui.ttf"), bold: open("segoeuib.ttf") }
+    }
+
+    /// The system's default sans-serif font.
+    #[cfg(target_os = "linux")]
+    pub fn load() -> Self {
+        let open = |pattern: &str| {
+            let found = std::process::Command::new("fc-match").args(["-f", "%{file}", pattern]).output().ok()?;
+            FontVec::try_from_vec(std::fs::read(String::from_utf8(found.stdout).ok()?).ok()?).ok()
+        };
+        Self { regular: open("sans-serif"), bold: open("sans-serif:bold") }
     }
 }
 
@@ -119,6 +130,10 @@ fn rounded(x: f32, y: f32, w: f32, h: f32, r: f32) -> Option<Path> {
 }
 
 pub fn render(notice: &Notice, fonts: &Fonts, scale: f32) -> Option<Pixmap> {
+    render_on(notice, fonts, scale, true)
+}
+
+fn render_on(notice: &Notice, fonts: &Fonts, scale: f32, with_panel: bool) -> Option<Pixmap> {
     let side = (BOX * scale).round() as u32;
     let mut c = Canvas { pixels: Pixmap::new(side, side)?, scale };
     let black = Color::from_rgba8(8, 8, 8, 255);
@@ -128,9 +143,11 @@ pub fn render(notice: &Notice, fonts: &Fonts, scale: f32) -> Option<Pixmap> {
         Icon::Warning => Color::from_rgba8(150, 150, 150, 255),
     };
 
-    let panel = rounded(0.5, 0.5, BOX - 1.0, BOX - 1.0, 8.0)?;
-    c.fill(&panel, Color::from_rgba8(8, 8, 8, 225));
-    c.stroke(&panel, Color::from_rgba8(255, 255, 255, 60), 1.0);
+    if with_panel {
+        let panel = rounded(0.5, 0.5, BOX - 1.0, BOX - 1.0, 8.0)?;
+        c.fill(&panel, Color::from_rgba8(8, 8, 8, 225));
+        c.stroke(&panel, Color::from_rgba8(255, 255, 255, 60), 1.0);
+    }
     chip(&mut c, fonts, notice.icon, main, black)?;
 
     c.text(fonts.regular.as_ref(), &notice.title, 29.0, 200.0, Color::WHITE);
@@ -138,6 +155,15 @@ pub fn render(notice: &Notice, fonts: &Fonts, scale: f32) -> Option<Pixmap> {
         c.text(fonts.regular.as_ref(), line, 18.5, baseline, Color::from_rgba8(185, 185, 185, 255));
     }
     Some(c.pixels)
+}
+
+/// Just the chip on a transparent background, for desktop notifications.
+#[cfg_attr(windows, allow(dead_code))]
+pub fn render_icon(icon: Icon, fonts: &Fonts) -> Option<Pixmap> {
+    let notice = Notice { icon, title: String::new(), body: String::new(), ms: 0 };
+    // The chip and its badge fit in the square from (63, 24) to (215, 176).
+    let full = render_on(&notice, fonts, 1.0, false)?;
+    full.clone_rect(tiny_skia::IntRect::from_xywh(63, 24, 152, 152)?)
 }
 
 fn chip(c: &mut Canvas, fonts: &Fonts, icon: Icon, main: Color, black: Color) -> Option<()> {
@@ -188,6 +214,7 @@ mod tests {
                 assert_eq!(render(&n, &Fonts::load(), scale).unwrap().width(), (BOX * scale).round() as u32);
                 assert!(render(&n, &none, scale).is_some());
             }
+            assert_eq!(render_icon(icon, &none).unwrap().width(), 152);
         }
     }
 }

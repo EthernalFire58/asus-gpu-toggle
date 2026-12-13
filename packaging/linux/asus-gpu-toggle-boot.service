@@ -1,0 +1,14 @@
+[Unit]
+Description=Switch to Eco GPU mode if it was asked for before the restart
+Documentation=https://github.com/EthernalFire58/asus-gpu-toggle
+ConditionPathExists=/var/lib/asus-gpu-toggle/eco-at-boot
+After=systemd-modules-load.service systemd-udev-settle.service
+Before=display-manager.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/asus-gpu-toggle --root boot
+TimeoutStartSec=60
+
+[Install]
+WantedBy=graphical.target

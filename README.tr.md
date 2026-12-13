@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-ASUS dizüstü bilgisayarını tek tuşla **Eco** (harici ekran kartı kapalı) ile **Standart** (açık) mod arasında geçirir ve sonucu ekranda gösterir.
+ASUS dizüstü bilgisayarını tek tuşla **Eco** (harici ekran kartı kapalı) ile **Standart** (açık) mod arasında geçirir ve sonucu ekranda gösterir. Windows için; [Linux](#linux) sürümü deneyseldir.
 
 ![Bildirimler: Eco, Standart, GPU kullanımda](docs/notices.tr.png)
 
@@ -27,11 +27,11 @@ Hiçbir şeyi değiştirmeden kendi bilgisayarını kontrol etmek için PowerShe
 
 Tablo büyüsün diye bu çıktıyı ve geçişin çalışıp çalışmadığını [Issues](https://github.com/EthernalFire58/asus-gpu-toggle/issues) sayfasına yazabilirsin.
 
-64 bit Windows 10 veya 11 ile ASUS System Control Interface gerekir. Bu sürücü Armoury Crate ve MyASUS ile birlikte gelir.
+Windows'ta 64 bit Windows 10 veya 11 ile ASUS System Control Interface gerekir. Bu sürücü Armoury Crate ve MyASUS ile birlikte gelir. Tablo Windows içindir, Linux'taki durum [aşağıda](#linux).
 
 ## Kurulum
 
-1. [Releases](https://github.com/EthernalFire58/asus-gpu-toggle/releases/latest) sayfasından zip dosyasını indirip çıkar.
+1. [Releases](https://github.com/EthernalFire58/asus-gpu-toggle/releases/latest) sayfasından Windows zip dosyasını indirip çıkar.
 2. O klasörde şunu çalıştır:
 
    ```powershell
@@ -78,7 +78,7 @@ Program yalnızca Eco anahtarına yazar, MUX ayarını hiç değiştirmez.
 
 ## Ayarlar
 
-İsteğe bağlı. `%LOCALAPPDATA%\asus-gpu-toggle\config.ini` dosyasını oluştur:
+İsteğe bağlı. Windows'ta `%LOCALAPPDATA%\asus-gpu-toggle\config.ini` dosyasını oluştur:
 
 ```ini
 ; en veya tr. Yazmazsan Windows'un bölge ayarı kullanılır.
@@ -93,7 +93,33 @@ duration_ms = 2000
 
 Günlük aynı klasördeki `log.txt` dosyasındadır.
 
+## Linux
+
+> **Deneysel.** Linux sürümü gerçek bir bilgisayarda değil, yalnızca taklit edilmiş bir bilgisayarda denendi. İlk geçişten önce çalışmalarını kaydet ve [sonucu bildir](https://github.com/EthernalFire58/asus-gpu-toggle/issues/new/choose).
+
+Çekirdekteki ASUS sürücülerinin sunduğu anahtarı kullanır (`asus-armoury`, eski çekirdeklerde `asus-nb-wmi`). Bu yüzden systemd kullanan her dağıtımda çalışması beklenir. Ayrıca çoğu masaüstünde hazır gelen `pkexec` (polkit) ve `notify-send` (libnotify) gerekir.
+
+```sh
+tar xf asus-gpu-toggle-*-linux-x64.tar.gz
+cd asus-gpu-toggle
+sudo ./install.sh
+```
+
+Kurulum sonunda ne bulduğunu yazar. `supported: yes`, çekirdeğinin bu anahtarı sunduğu anlamına gelir. Sonra masaüstünün klavye ayarlarından `asus-gpu-toggle` komutu için özel bir kısayol ekle.
+
+Windows'tan farkları:
+
+- Kartın elektriği kesilmeden önce ekran kartı sürücüsünün boşaltılması gerekir, bu da ancak kartı hiçbir şey kullanmıyorken olur. Program hiçbir şeyi senin yerine kapatmaz. Kartı kullananları gösterir, ikinci basışta geçişi yeniden başlatmaya bırakır.
+- Masaüstünün kendisi çoğu zaman kartı kullanır. Bu yüzden Eco'ya geçmek yeniden başlatma gerektirebilir, Standart'a geçmek gerektirmez.
+- Bilgisayarın başında oturum açmış kişi parola girmeden geçiş yapabilir. [Polkit kuralı](packaging/linux/io.github.ethernalfire58.asus-gpu-toggle.policy) yalnızca bu programı kapsar.
+- `supergfxd` ile birlikte çalışmaz. Zaten [supergfxctl](https://gitlab.com/asus-linux/supergfxctl) kullanıyorsan buna ihtiyacın yok.
+
+Ayarlar `~/.config/asus-gpu-toggle/config.ini`, günlük `~/.local/state/asus-gpu-toggle/log.txt` dosyasındadır. Kaldırmak için `sudo ./install.sh --uninstall` çalıştır.
+
 ## Bilinen sınırlar
+
+Windows'ta:
+
 
 - Özel tam ekran çalışan oyunların üstünde bildirim görünmez.
 - Armoury Crate yeniden açılana kadar eski modu gösterebilir, yeniden başlatmadan sonra kendi modunu uygulayabilir.
@@ -108,13 +134,15 @@ cargo test
 cargo build --release
 ```
 
-`unsafe`, [`src/driver.rs`](src/driver.rs) içindeki tek çağrı dışında tüm projede yasak: Windows'un `DeviceIoControl` çağrısının güvenli bir karşılığı yok.
+Linux'ta yalnızca Rust yeterli. `python scripts/package-linux.py` Linux arşivini Windows'ta da oluşturur.
+
+`unsafe`, [`src/windows/driver.rs`](src/windows/driver.rs) içindeki tek çağrı dışında tüm projede yasak: Windows'un `DeviceIoControl` çağrısının güvenli bir karşılığı yok.
 
 Yeni dil eklemek için [`src/text.rs`](src/text.rs) dosyasına bir `Text` ekle.
 
 ## Teşekkür ve lisans
 
-Donanım adresleri ve serilerin nasıl davrandığı bilgisi, seerge'nin [G-Helper](https://github.com/seerge/g-helper) projesinden geliyor. Fan, güç sınırı ve aydınlatma ayarı da istiyorsan G-Helper'ı kullan.
+Donanım adresleri ve serilerin nasıl davrandığı bilgisi, seerge'nin [G-Helper](https://github.com/seerge/g-helper) projesinden geliyor. Linux'taki güvenli işlem sırası, asus-linux ekibinin [supergfxctl](https://gitlab.com/asus-linux/supergfxctl) projesini izliyor. Fan, güç sınırı ve aydınlatma ayarı da istiyorsan G-Helper'ı kullan.
 
 G-Helper ile uyumlu olarak [GPL-3.0-or-later](LICENSE). Garanti verilmez: Program bir donanım yazılımı ayarını değiştirir, kullanım sorumluluğu sana aittir.
 

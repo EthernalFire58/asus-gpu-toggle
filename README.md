@@ -2,7 +2,7 @@
 
 [Türkçe](README.tr.md)
 
-Switch an ASUS laptop between **Eco** (discrete GPU off) and **Standard** (discrete GPU on) with one key, and see the result on screen.
+Switch an ASUS laptop between **Eco** (discrete GPU off) and **Standard** (discrete GPU on) with one key, and see the result on screen. For Windows, and experimentally for [Linux](#linux).
 
 ![The notices: Eco, Standard, GPU in use](docs/notices.png)
 
@@ -27,11 +27,11 @@ To check yours without changing anything, run this in PowerShell:
 
 Please [open an issue](https://github.com/EthernalFire58/asus-gpu-toggle/issues) with that output and whether switching worked, so the table can grow.
 
-You need Windows 10 or 11, 64-bit, and ASUS System Control Interface, the driver that comes with Armoury Crate and MyASUS.
+On Windows you need Windows 10 or 11, 64-bit, and ASUS System Control Interface, the driver that comes with Armoury Crate and MyASUS. The table is about Windows; see [Linux](#linux) for the state there.
 
 ## Install
 
-1. Download the zip from [Releases](https://github.com/EthernalFire58/asus-gpu-toggle/releases/latest) and extract it.
+1. Download the Windows zip from [Releases](https://github.com/EthernalFire58/asus-gpu-toggle/releases/latest) and extract it.
 2. In that folder, run:
 
    ```powershell
@@ -78,7 +78,7 @@ The program only ever writes to the Eco switch. It never changes the MUX.
 
 ## Settings
 
-Optional. Create `%LOCALAPPDATA%\asus-gpu-toggle\config.ini`:
+Optional. On Windows, create `%LOCALAPPDATA%\asus-gpu-toggle\config.ini`:
 
 ```ini
 ; en or tr. Leave it out to follow Windows.
@@ -93,7 +93,33 @@ duration_ms = 2000
 
 The log is `log.txt` in the same folder.
 
+## Linux
+
+> **Experimental.** The Linux version has been tested only against a simulated laptop, not on a real one. Save your work before the first switch, and please [report how it goes](https://github.com/EthernalFire58/asus-gpu-toggle/issues/new/choose).
+
+It uses the switch that the kernel's ASUS drivers offer (`asus-armoury`, or `asus-nb-wmi` on older kernels), so any distribution with systemd should do. It also needs `pkexec` (polkit) and `notify-send` (libnotify), which most desktops have.
+
+```sh
+tar xf asus-gpu-toggle-*-linux-x64.tar.gz
+cd asus-gpu-toggle
+sudo ./install.sh
+```
+
+The installer ends by printing what it found. `supported: yes` means your kernel offers the switch. Then, in your desktop's keyboard settings, add a custom shortcut for the command `asus-gpu-toggle`.
+
+What differs from Windows:
+
+- The graphics driver has to be unloaded before the card loses power, which is only possible while nothing uses the card. The program never closes anything for you. It names what is using the card, and a second press leaves the switch to the next restart.
+- The desktop itself often uses the card, so going to Eco may need a restart. Going to Standard does not.
+- The person logged in at the laptop can switch without a password. The [polkit rule](packaging/linux/io.github.ethernalfire58.asus-gpu-toggle.policy) covers this program only.
+- It does not run next to `supergfxd`. If you already use [supergfxctl](https://gitlab.com/asus-linux/supergfxctl), you do not need this.
+
+Settings are in `~/.config/asus-gpu-toggle/config.ini` and the log is `~/.local/state/asus-gpu-toggle/log.txt`. To remove it, run `sudo ./install.sh --uninstall`.
+
 ## Known limits
+
+On Windows:
+
 
 - The notice does not appear over games in exclusive fullscreen.
 - Armoury Crate may keep showing the old mode until you reopen it, and may apply its own mode after a restart.
@@ -108,13 +134,15 @@ cargo test
 cargo build --release
 ```
 
-`unsafe` is denied for the whole project except one call in [`src/driver.rs`](src/driver.rs): Windows' `DeviceIoControl` has no safe equivalent.
+On Linux only Rust is needed. `python scripts/package-linux.py` builds the Linux archive, on Windows too.
+
+`unsafe` is denied for the whole project except one call in [`src/windows/driver.rs`](src/windows/driver.rs): Windows' `DeviceIoControl` has no safe equivalent.
 
 To add a language, add a `Text` in [`src/text.rs`](src/text.rs).
 
 ## Credits and license
 
-The firmware device IDs and the knowledge of how each series behaves come from [G-Helper](https://github.com/seerge/g-helper) by seerge. If you want fans, power limits and lighting as well, use G-Helper.
+The firmware device IDs and the knowledge of how each series behaves come from [G-Helper](https://github.com/seerge/g-helper) by seerge. The safe order of steps on Linux follows [supergfxctl](https://gitlab.com/asus-linux/supergfxctl) by the asus-linux project. If you want fans, power limits and lighting as well, use G-Helper.
 
 [GPL-3.0-or-later](LICENSE), in line with G-Helper. There is no warranty: this program changes a firmware setting, and you use it at your own risk.
 

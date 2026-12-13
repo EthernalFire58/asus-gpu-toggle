@@ -1,10 +1,19 @@
 //! Decides whether a switch may go ahead.
 
 use crate::config::Confirm;
-use crate::firmware::Mux;
+
+/// Which GPU the built-in display is wired to.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Mux {
+    /// No such switch: the display always belongs to the iGPU.
+    Absent,
+    Hybrid,
+    Ultimate,
+}
 
 /// What is running on the dGPU.
 #[derive(Clone, Debug, PartialEq)]
+#[cfg_attr(target_os = "linux", allow(dead_code))] // there the root helper finds out
 pub enum Usage {
     Idle,
     Busy(Vec<String>),

@@ -4,7 +4,9 @@ about: Tell us whether it works on your laptop
 title: "Laptop: "
 ---
 
-**Output of `.\asus-gpu-toggle.exe --status | Out-String`**
+**Windows or Linux (which distribution and desktop):**
+
+**Output of `.\asus-gpu-toggle.exe --status | Out-String`, or on Linux `asus-gpu-toggle --status`**
 
 ```
 paste here

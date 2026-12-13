@@ -1,5 +1,7 @@
 //! On-screen wording. To add a language: write another `Text` and list it in `for_locale`.
 
+/// Each system uses its own subset.
+#[allow(dead_code)]
 pub struct Text {
     pub eco: &'static str,
     pub standard: &'static str,
@@ -21,6 +23,15 @@ pub struct Text {
     pub unknown_use: &'static str,
     pub close_apps: &'static str,
     pub press_again: &'static str,
+    // Linux
+    pub no_attribute: &'static str,
+    pub no_permission: &'static str,
+    pub supergfxd: &'static str,
+    pub supergfxd_hint: &'static str,
+    pub at_restart: &'static str,
+    pub queued: &'static str,
+    pub queued_hint: &'static str,
+    pub needs_restart: &'static str,
 }
 
 pub static EN: Text = Text {
@@ -44,6 +55,14 @@ pub static EN: Text = Text {
     unknown_use: "Turn the GPU off?",
     close_apps: "Close games and 3D apps",
     press_again: "Press again to turn off",
+    no_attribute: "No Eco switch found in the kernel",
+    no_permission: "Permission was not given",
+    supergfxd: "supergfxd is running",
+    supergfxd_hint: "Use supergfxctl, or turn it off first",
+    at_restart: "Press again to switch at the next restart",
+    queued: "Eco at next restart",
+    queued_hint: "The GPU stays on until then",
+    needs_restart: "Restart to use the graphics card",
 };
 
 pub static TR: Text = Text {
@@ -67,6 +86,14 @@ pub static TR: Text = Text {
     unknown_use: "GPU kapatılsın mı?",
     close_apps: "Oyun ve 3B programları kapat",
     press_again: "Kapatmak için tekrar bas",
+    no_attribute: "Çekirdekte Eco anahtarı bulunamadı",
+    no_permission: "İzin verilmedi",
+    supergfxd: "supergfxd çalışıyor",
+    supergfxd_hint: "supergfxctl kullan ya da önce onu kapat",
+    at_restart: "Yeniden başlatınca geçmek için tekrar bas",
+    queued: "Yeniden başlatınca Eco",
+    queued_hint: "Ekran kartı o zamana kadar açık kalır",
+    needs_restart: "Ekran kartı için yeniden başlat",
 };
 
 pub fn for_locale(locale: &str) -> &'static Text {

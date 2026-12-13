@@ -4,6 +4,8 @@
 
 use std::io;
 
+use crate::switch::Mux;
+
 /// Set by the firmware on the value of every device it knows.
 const SUPPORTED: u32 = 0x0001_0000;
 
@@ -57,13 +59,6 @@ const NO_DGPU: &[&str] = &["UX540", "UX5606", "M560", "GZ302", "FA401EA", "HN730
 fn model_in(model: &str, list: &[&str]) -> bool {
     let model = model.to_uppercase();
     list.iter().any(|m| model.contains(m))
-}
-
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Mux {
-    Absent,
-    Hybrid,
-    Ultimate,
 }
 
 pub struct Laptop<F> {

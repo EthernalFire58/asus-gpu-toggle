@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>asus-gpu-toggle</vendor>
+  <vendor_url>https://github.com/EthernalFire58/asus-gpu-toggle</vendor_url>
+  <!-- Lets the person sitting at the laptop switch without a password, so a key is enough.
+       It covers only this program with the root command as its first argument. -->
+  <action id="io.github.ethernalfire58.asus-gpu-toggle.switch">
+    <description>Switch the discrete GPU on or off</description>
+    <description xml:lang="tr">Harici ekran kartını aç veya kapat</description>
+    <message>Authentication is required to switch the discrete GPU on or off</message>
+    <message xml:lang="tr">Harici ekran kartını açıp kapatmak için kimlik doğrulaması gerekiyor</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/local/bin/asus-gpu-toggle</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">--root</annotate>
+  </action>
+</policyconfig>

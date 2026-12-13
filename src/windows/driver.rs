@@ -9,7 +9,7 @@ use std::os::windows::io::AsRawHandle;
 
 use windows_sys::Win32::System::IO::DeviceIoControl;
 
-use crate::firmware::Firmware;
+use super::firmware::Firmware;
 
 const IOCTL: u32 = 0x0022_240C;
 const DSTS: u32 = 0x5354_5344; // read a device's state
