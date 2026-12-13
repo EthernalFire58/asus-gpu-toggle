@@ -1,0 +1,86 @@
+//! On-screen wording. To add a language: write another `Text` and list it in `for_locale`.
+
+pub struct Text {
+    pub eco: &'static str,
+    pub standard: &'static str,
+    pub gpu_off: &'static str,
+    pub gpu_on: &'static str,
+    pub switching: &'static str,
+    pub failed: &'static str,
+    pub no_driver: &'static str,
+    pub unsupported: &'static str,
+    pub unchanged: &'static str,
+    pub unreadable: &'static str,
+    pub ultimate: &'static str,
+    pub ultimate_hint: &'static str,
+    pub display: &'static str,
+    pub display_hint: &'static str,
+    pub xgm: &'static str,
+    pub xgm_hint: &'static str,
+    pub busy: &'static str,
+    pub unknown_use: &'static str,
+    pub close_apps: &'static str,
+    pub press_again: &'static str,
+}
+
+pub static EN: Text = Text {
+    eco: "Eco Mode",
+    standard: "Standard Mode",
+    gpu_off: "Graphics card off",
+    gpu_on: "Graphics card on",
+    switching: "Switching…",
+    failed: "Could not switch",
+    no_driver: "ASUS driver not found",
+    unsupported: "This laptop is not supported",
+    unchanged: "The GPU mode did not change",
+    unreadable: "The GPU mode is unreadable",
+    ultimate: "Ultimate is on",
+    ultimate_hint: "Change to Standard first",
+    display: "Display connected",
+    display_hint: "Unplug it to use Eco",
+    xgm: "XG Mobile is on",
+    xgm_hint: "Turn it off to use Eco",
+    busy: "GPU in use",
+    unknown_use: "Turn the GPU off?",
+    close_apps: "Close games and 3D apps",
+    press_again: "Press again to turn off",
+};
+
+pub static TR: Text = Text {
+    eco: "Eco Mod",
+    standard: "Standart Mod",
+    gpu_off: "Ekran kartı kapalı",
+    gpu_on: "Ekran kartı açık",
+    switching: "Geçiliyor…",
+    failed: "Geçiş yapılamadı",
+    no_driver: "ASUS sürücüsü bulunamadı",
+    unsupported: "Bu bilgisayar desteklenmiyor",
+    unchanged: "GPU modu değişmedi",
+    unreadable: "GPU modu okunamadı",
+    ultimate: "Ultimate mod açık",
+    ultimate_hint: "Önce Standart moda geç",
+    display: "Harici ekran bağlı",
+    display_hint: "Eco için kabloyu çıkar",
+    xgm: "XG Mobile açık",
+    xgm_hint: "Eco için onu kapat",
+    busy: "GPU kullanımda",
+    unknown_use: "GPU kapatılsın mı?",
+    close_apps: "Oyun ve 3B programları kapat",
+    press_again: "Kapatmak için tekrar bas",
+};
+
+pub fn for_locale(locale: &str) -> &'static Text {
+    if locale.to_lowercase().starts_with("tr") { &TR } else { &EN }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn picks_language() {
+        assert_eq!(for_locale("tr-TR").eco, TR.eco);
+        assert_eq!(for_locale("de-DE").eco, EN.eco);
+        assert_eq!(for_locale("").eco, EN.eco);
+    }
+}

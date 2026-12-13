@@ -1,0 +1,29 @@
+[package]
+name = "asus-gpu-toggle"
+version = "1.0.0"
+edition = "2024"
+rust-version = "1.89"
+description = "One key to switch ASUS laptops between Eco and Standard GPU mode, with an on-screen notice"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/EthernalFire58/asus-gpu-toggle"
+readme = "README.md"
+keywords = ["asus", "gpu", "mux", "laptop", "windows"]
+categories = ["command-line-utilities", "hardware-support"]
+
+[dependencies]
+# Pinned: this is a 0.0.x crate, where any release may break the API.
+winsafe = { version = "=0.0.29", features = ["gui", "gdi", "advapi"] }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_IO"] }
+tiny-skia = "0.11"
+ab_glyph = "0.2"
+
+# `unsafe` does not compile anywhere except src/driver.rs, which opts in for one call.
+[lints.rust]
+unsafe_code = "deny"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"
